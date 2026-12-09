@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "banc")(type "KiCad")(uri "${KIPRJMOD}/banc.kicad_sym")(options "")(descr "Symboles du banc de test"))
+)

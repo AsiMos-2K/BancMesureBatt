@@ -1,0 +1,86 @@
+(kicad_sch
+  (version 20230121)
+  (generator eeschema)
+  (uuid "f8bb1042-989c-585b-9942-c5d2042fc04a")
+  (paper "A3")
+  (title_block
+    (title "Banc de test batteries — carte de mesure et voie BT (phase 1)")
+    (date "2026-12-07")
+    (rev "E")
+    (company "Devantay Corp."))
+  (lib_symbols)
+  (text "CARTE DE MESURE ET VOIE BT — BANC DE TEST DE BATTERIES, PHASE 1 (rév. E, routée)\nMesure Kelvin d'une cellule ou d'un groupe 1S (2,5 à 4,2 V), décharge linéaire 4 x 12,5 A, pilotage d'un chargeur externe (Riden RD6024),\n8 CTN, boucle de sécurité câblée, liaison CAN-FD isolée vers le superviseur (Raspberry Pi 5).\n\nConnecteurs : 12 V, CAN x2, SWD, UART, GPIO réserve, Kelvin tension, Kelvin shunt, GND_BT, ADC réserve, CTN x8,\n4 voies de charge (grille, Rs+, Rs-), ventilateur, boucle de sécurité, réarmement, bobines des relais BT.\n\nERC KiCad 10 : 0 erreur. Horloges CubeMX validées (170 MHz). AVANT COMMANDE : références exactes des résistances de précision\n(pont 0,05 %, CTN 0,1 %) et du quartz (charges 10 pF). Empreintes vérifiées ; TPS3431 sur HVSON-8 3x3, pastille 1,6 x 2,4 mm (TI DRB0008K).\nLe fichier banc.kicad_sym contient les symboles INA228, ADS131M04 et TPS3431 dessinés d'après les fiches TI."
+    (at 20.32 30.48 0)
+    (effects (font (size 1.5 1.5)) (justify left top))
+    (uuid "06344b2d-5525-5357-97cf-109fa20efff6"))
+  (sheet
+    (at 25 95)
+    (size 80 30)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "098c3fa7-2cef-51e0-abf9-b0693b203b74")
+    (property "Sheetname" "Alimentation"
+      (at 25 94.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheetfile" "alimentation.kicad_sch"
+      (at 25 125.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "banc_mesure_bt" (path "/f8bb1042-989c-585b-9942-c5d2042fc04a" (page "2")))))
+  (sheet
+    (at 120 95)
+    (size 80 30)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "7224730d-e49c-5d1b-b7a2-ee497837ce6a")
+    (property "Sheetname" "MCU et CAN-FD"
+      (at 120 94.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheetfile" "mcu.kicad_sch"
+      (at 120 125.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "banc_mesure_bt" (path "/f8bb1042-989c-585b-9942-c5d2042fc04a" (page "3")))))
+  (sheet
+    (at 215 95)
+    (size 80 30)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "748328f0-4d14-5cda-b3f4-82dffdd9269a")
+    (property "Sheetname" "Mesure"
+      (at 215 94.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheetfile" "mesure.kicad_sch"
+      (at 215 125.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "banc_mesure_bt" (path "/f8bb1042-989c-585b-9942-c5d2042fc04a" (page "4")))))
+  (sheet
+    (at 25 150)
+    (size 80 30)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "722598dd-4196-5180-bf04-e69e564b0f38")
+    (property "Sheetname" "Charge linéaire"
+      (at 25 149.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheetfile" "charge_lineaire.kicad_sch"
+      (at 25 180.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "banc_mesure_bt" (path "/f8bb1042-989c-585b-9942-c5d2042fc04a" (page "5")))))
+  (sheet
+    (at 120 150)
+    (size 80 30)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "6189d4e3-c757-5030-b9e6-08d8b22833e7")
+    (property "Sheetname" "Sécurité"
+      (at 120 149.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheetfile" "securite.kicad_sch"
+      (at 120 180.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "banc_mesure_bt" (path "/f8bb1042-989c-585b-9942-c5d2042fc04a" (page "6")))))
+  (sheet_instances (path "/" (page "1"))))
