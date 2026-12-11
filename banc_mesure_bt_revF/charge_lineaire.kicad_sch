@@ -5,8 +5,8 @@
   (paper "A3")
   (title_block
     (title "Charge linéaire 4 voies (4 x 12,5 A)")
-    (date "2026-12-07")
-    (rev "E")
+    (date "2026-12-11")
+    (rev "F")
     (company "Devantay Corp."))
   (lib_symbols
     (symbol "Amplifier_Current:INA181"

@@ -5,8 +5,8 @@
   (paper "A3")
   (title_block
     (title "Mesure : INA228, ADS131M04, CTN")
-    (date "2026-12-07")
-    (rev "E")
+    (date "2026-12-11")
+    (rev "F")
     (company "Devantay Corp."))
   (lib_symbols
     (symbol "Connector_Generic:Conn_01x02"
@@ -1041,7 +1041,7 @@
     (lib_id "Mechanical:MountingHole_Pad")
     (at 33.02 116.84 0)
     (unit 1)
-    (in_bom yes)
+    (in_bom no)
     (on_board yes)
     (dnp no)
     (uuid "89647c1f-b25b-54bc-ad51-ff3bcb0a5bf8")

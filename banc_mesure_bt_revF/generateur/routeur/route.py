@@ -1,6 +1,6 @@
 """Negotiated-congestion grid router for the measurement board.
 
-    python3 route.py in.kicad_pcb out.kicad_pcb
+    python3 route2.py in.kicad_pcb out.kicad_pcb
 
 Two signal layers (F.Cu, B.Cu); GND on In1 and +3V3 on In2 are reached by fan-out vias,
 GND_ISO island on In1/In2. Exact clearance stamping and A* with 45 degree moves (rcore.c).
@@ -92,6 +92,8 @@ def clr_vec(a, n, ex):
 # parallel lists: type (0 rrect, 1 capsule), params, layer mask, net, ISO exemption, kind, board item
 #   net: >0 net code, -1 edge, -2 keep-out, -3 NPTH, -4 unconnected pad, -99 removed
 #   kind: 0 fixed (pads, fan-outs), 1 signal track or via (soft for other nets), 2 plane THT pad
+#   net <= GHOST: shield of a decoupling chain of net (GHOST - code); it blocks only that net (see chains)
+GHOST = -1000
 OT, OP, OL, ON, OX, OK_, OREF = [], [], [], [], [], [], []
 VER = [0]
 _cache = [None, -1]
@@ -214,13 +216,17 @@ def maps(net, win, hw, vr, soft=True):
     clr = clr_vec(net, n, ex)
     own = n == net
     dead = n == -99
+    ghost = n <= GHOST
+    gown = ghost & ((GHOST - n) == net)
     softsel = (kind == 1) & ~own & ~dead
     r = np.where(own | dead, np.nan, hw + clr + MARGIN)
+    r = np.where(ghost, np.where(gown, hw + 0.05 + MARGIN, np.nan), r)
     blk = _stamp(win, np.where(softsel, np.nan, r) if soft else r)
     vr_ = np.where(own | dead, np.nan, vr + clr + MARGIN)
     vr_ = np.where(own & (kind != 1) & (t == 0), vr + 0.05, vr_)      # no via in own pads
     vr_ = np.where(own & (kind == 1) & (t == 0), 0.30, vr_)           # hole spacing to own vias
     vr_ = np.where((kind == 2) & ~own, vr + 0.7, vr_)                 # keep plane thermals whole
+    vr_ = np.where(ghost, np.where(gown, vr + 0.05 + MARGIN, np.nan), vr_)
     vb = _stamp(win, np.where(softsel, np.nan, vr_) if soft else vr_)
     vblk = vb[0] | vb[1]
     xs = ox + np.arange(W) * G
@@ -321,7 +327,7 @@ def compact():
 
 
 # ------------------------------------------------------------------ fan-out vias for plane nets
-def fanout(pd, net):
+def fanout(pd, net, avoid=None):
     vd, vdrill = nets[net]["vd"], nets[net]["vdrill"]
     vr = vd / 2
     inward = pd["ref"] in fine_fp
@@ -357,6 +363,9 @@ def fanout(pd, net):
                     break
                 dot = (dx * away[0] + dy * away[1]) / an
                 score = dist + (0.8 * dot if inward else -0.4 * dot)
+                if avoid is not None:   # keep the plane via on the far side of a decoupling cap
+                    ax, ay = avoid[0] - pd["x"], avoid[1] - pd["y"]
+                    score += 1.5 * (dx * ax + dy * ay) / (math.hypot(ax, ay) or 1.0)
                 if best is None or score < best[0]:
                     best = (score, ox + ci * G, oy + cj * G)
                 break
@@ -531,12 +540,125 @@ def conflicts(net):
     return out
 
 
+# ------------------------------------------------------------------ decoupling chains
+# Supply pin -> nearest cap -> next cap, on F.Cu, laid first. The supply (plane via or track) may only
+# reach the chain at its last cap: the pin and the caps before it are shielded against their own net.
+DECOUPLING = [  # condensateur, circuit, broche (same list as pcb.py placement)
+    ("C10", "U3", 1), ("C11", "U3", 16), ("C12", "U3", 32), ("C15", "U3", 32), ("C13", "U3", 48), ("C14", "U3", 64),
+    ("C16", "U3", 29), ("C17", "U3", 28),
+    ("C23", "U4", 1), ("C21", "U4", 9), ("C22", "U4", 9), ("C26", "U4", 20), ("C24", "U4", 12), ("C25", "U4", 13),
+    ("C32", "U6", 1), ("C31", "U6", 1), ("C33", "U6", 20), ("C29", "U5", 6), ("C46", "U7", 1), ("C47", "U7", 1),
+    ("C54", "U10", 8), ("C61", "U13", 8), ("C49", "U8", 6), ("C52", "U9", 6), ("C56", "U11", 6), ("C59", "U12", 6),
+    ("C3", "U1", 1), ("C2", "U1", 1), ("C4", "U1", 3), ("C5", "U2", 1), ("C6", "U2", 5), ("C7", "U2", 5),
+    ("C62", "U14", 1),
+]
+CHAIN_MAX = 4.5     # mm, pin to cap: farther caps stay ordinary members of the net
+
+
+def find_pd(ref, num=None, net=None):
+    for c, ps in pads.items():
+        for pd in ps:
+            if pd["ref"] == ref and (num is None or pd["pad"].GetNumber() == str(num)) and (net is None or c == net):
+                return c, pd
+    return None, None
+
+
+def route_link(net, a, b, allowed):
+    """Track on F.Cu only, no via, from pad a to pad b; own copper other than `allowed` is a wall."""
+    xs, ys = [a["x"], b["x"]], [a["y"], b["y"]]
+    win = window(min(xs), min(ys), max(xs), max(ys), 2.5)
+    t, p, l, n, ex, kind = arrays()
+    for w in (0.3, 0.25, 0.2):
+        hw = w / 2
+        blk, vblk, _, _ = maps(net, win, hw, 0.3, soft=False)
+        r = np.full(len(t), np.nan)
+        for k in np.nonzero(n == net)[0]:
+            if k not in allowed:
+                r[k] = hw + nets[net]["clr"] + MARGIN
+        blk = blk | _stamp(win, r)
+        blk[1] = 1
+        vblk = np.ones_like(vblk)
+        srcm = own_mask(net, win, [a["oi"]]) & (1 - blk)
+        dstm = own_mask(net, win, [b["oi"]]) & (1 - blk)
+        if not srcm.any() or not dstm.any():
+            continue
+        path = np.zeros(2_000_000, np.int32)
+        m = lib.astar2(win[2], win[3], np.ascontiguousarray(blk), np.ascontiguousarray(vblk),
+                       np.ascontiguousarray(srcm), np.ascontiguousarray(dstm), None, None,
+                       VIA_COST, TURN_COST, 2_000_000, path, len(path))
+        if m == 0:
+            continue
+        segs, vias = path_to_geometry(path[:m], win)
+        assert not vias
+        return [new_track(net, F, x1, y1, x2, y2, w, kind=0) for _, x1, y1, x2, y2 in segs]
+    return None
+
+
+def shield_pad(pd, net):
+    add_rrect(pd["x"], pd["y"], pd["hx"], pd["hy"], pd["ang"], pd["rr"], pd["lm"], GHOST - net)
+
+
+def shield_track(k, net, keep_pad=None):
+    """Shield a chain track, except the part lying on keep_pad (the last cap, where the supply joins)."""
+    x1, y1, x2, y2, hw = OP[k][:5]
+    L = math.hypot(x2 - x1, y2 - y1)
+    nstep = max(1, int(L / 0.02))
+    run = None
+    pts = [(x1 + (x2 - x1) * i / nstep, y1 + (y2 - y1) * i / nstep) for i in range(nstep + 1)]
+    for q in pts + [None]:
+        out = q is not None and (keep_pad is None or not keep_pad.HitTest(pcbnew.VECTOR2I(MM(q[0]), MM(q[1]))))
+        if out and run is None:
+            run = [q, q]
+        elif out:
+            run[1] = q
+        elif run is not None:
+            add_seg(run[0][0], run[0][1], run[1][0], run[1][1], hw, 1, GHOST - net)
+            run = None
+
+
+chains, chain_fail = [], []
+groups = {}
+for cap, ic, num in DECOUPLING:
+    net, pin = find_pd(ic, num)
+    _, cpd = find_pd(cap, net=net)
+    if pin is None or cpd is None:
+        continue
+    d = math.dist((pin["x"], pin["y"]), (cpd["x"], cpd["y"]))
+    if d <= CHAIN_MAX:
+        groups.setdefault((net, ic, num), [pin]).append((d, cpd))
+for (net, ic, num), g in groups.items():
+    pin, caps = g[0], [c for _, c in sorted(g[1:], key=lambda e: e[0])]
+    seq = [pin] + caps
+    links = []
+    for a, b in zip(seq, seq[1:]):
+        allowed = {a["oi"], b["oi"]} | {k for ks in links for k in ks}
+        ks = route_link(net, a, b, allowed)
+        if ks is None:
+            break
+        links.append(ks)
+    if len(links) < len(caps):
+        chain_fail.append((ic, num))
+        for ks in links:
+            for k in ks:
+                kill(k)
+        continue
+    last = caps[-1]
+    for pd in seq[:-1]:
+        shield_pad(pd, net)
+        pads[net].remove(pd)
+    for i, ks in enumerate(links):
+        for k in ks:
+            shield_track(k, net, last["pad"] if i == len(links) - 1 else None)
+    last["avoid"] = (seq[-2]["x"], seq[-2]["y"])
+    chains.append(dict(net=net, ic=ic, pin=num, caps=[c["ref"] for c in caps]))
+print(f"decoupling chains: {len(chains)} laid, failed {chain_fail}", flush=True)
+
 # ------------------------------------------------------------------ main flow
 t0 = time.time()
 fail_fan = []
 for net in sorted(PLANE):
     for pd in pads.get(net, []):
-        if pd["smd"] and not fanout(pd, net):
+        if pd["smd"] and not fanout(pd, net, pd.get("avoid")):
             fail_fan.append((nets[net]["name"], pd["ref"]))
 print(f"fan-out: {via_count[0]} vias, {len(fail_fan)} failed {fail_fan}  ({time.time() - t0:.0f}s)", flush=True)
 
@@ -578,6 +700,11 @@ for net, tps in failed.items():
     for tp in tps:
         print("   FAIL", nets[net]["name"], tp["ref"], tp["pad"].GetNumber())
 print("narrowed:", {nets[n]["name"]: v for n, v in narrowed.items()})
+# J4 (2x05, 2.54 mm): an inner pin only reaches the +3V3 plane from the outside of the header.
+# 45 deg spokes give it two spokes there; KiCad 10 uses 90 deg by default and leaves one (starved_thermal).
+for pad in board.FindFootprintByReference("J4").Pads():
+    if pad.GetNumber() == "8":
+        pad.SetThermalSpokeAngleDegrees(45)
 pcbnew.SaveBoard(dst, board)
 json.dump(dict(failed=[(nets[n]["name"], tp["ref"], tp["pad"].GetNumber()) for n, tps in failed.items() for tp in tps],
                fanout_failed=fail_fan, narrowed={nets[n]["name"]: v for n, v in narrowed.items()},

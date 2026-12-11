@@ -5,11 +5,11 @@
   (paper "A3")
   (title_block
     (title "Banc de test batteries — carte de mesure et voie BT (phase 1)")
-    (date "2026-12-07")
-    (rev "E")
+    (date "2026-12-11")
+    (rev "F")
     (company "Devantay Corp."))
   (lib_symbols)
-  (text "CARTE DE MESURE ET VOIE BT — BANC DE TEST DE BATTERIES, PHASE 1 (rév. E, routée)\nMesure Kelvin d'une cellule ou d'un groupe 1S (2,5 à 4,2 V), décharge linéaire 4 x 12,5 A, pilotage d'un chargeur externe (Riden RD6024),\n8 CTN, boucle de sécurité câblée, liaison CAN-FD isolée vers le superviseur (Raspberry Pi 5).\n\nConnecteurs : 12 V, CAN x2, SWD, UART, GPIO réserve, Kelvin tension, Kelvin shunt, GND_BT, ADC réserve, CTN x8,\n4 voies de charge (grille, Rs+, Rs-), ventilateur, boucle de sécurité, réarmement, bobines des relais BT.\n\nERC KiCad 10 : 0 erreur. Horloges CubeMX validées (170 MHz). AVANT COMMANDE : références exactes des résistances de précision\n(pont 0,05 %, CTN 0,1 %) et du quartz (charges 10 pF). Empreintes vérifiées ; TPS3431 sur HVSON-8 3x3, pastille 1,6 x 2,4 mm (TI DRB0008K).\nLe fichier banc.kicad_sym contient les symboles INA228, ADS131M04 et TPS3431 dessinés d'après les fiches TI."
+  (text "CARTE DE MESURE ET VOIE BT — BANC DE TEST DE BATTERIES, PHASE 1 (rév. F, routée)\nMesure Kelvin d'une cellule ou d'un groupe 1S (2,5 à 4,2 V), décharge linéaire 4 x 12,5 A, pilotage d'un chargeur externe (Riden RD6024),\n8 CTN, boucle de sécurité câblée, liaison CAN-FD isolée vers le superviseur (Raspberry Pi 5).\n\nConnecteurs : 12 V, CAN x2, SWD, UART, GPIO réserve, Kelvin tension, Kelvin shunt, GND_BT, ADC réserve, CTN x8,\n4 voies de charge (grille, Rs+, Rs-), ventilateur, boucle de sécurité, réarmement, bobines des relais BT.\n\nERC KiCad 10 : 0 erreur. Horloges CubeMX validées (170 MHz). AVANT COMMANDE : références exactes des résistances de précision\n(pont 0,05 %, CTN 0,1 %) et du quartz (charges 10 pF). Empreintes vérifiées ; TPS3431 sur HVSON-8 3x3, pastille 1,6 x 2,4 mm (TI DRB0008K).\nLe fichier banc.kicad_sym contient les symboles INA228, ADS131M04 et TPS3431 dessinés d'après les fiches TI."
     (at 20.32 30.48 0)
     (effects (font (size 1.5 1.5)) (justify left top))
     (uuid "06344b2d-5525-5357-97cf-109fa20efff6"))

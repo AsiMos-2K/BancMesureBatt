@@ -1,3 +1,4 @@
+import re
 """Readable schematic drawing: hand placement of symbols, orthogonal auto-wiring.
 
 Each sheet is drawn by a layout script that places every symbol (positions in units
@@ -865,7 +866,7 @@ class Drawing:
             e = [S("symbol"), [S("lib_id"), p.lib_id], [S("at"), x, y, rot]]
             if mir:
                 e.append([S("mirror"), S(mir)])
-            e += [[S("unit"), unit], [S("in_bom"), S("yes")], [S("on_board"), S("yes")], [S("dnp"), S("yes") if p.dnp else S("no")],
+            e += [[S("unit"), unit], [S("in_bom"), S("no") if re.match(r"(JP|H)\d", ref) else S("yes")], [S("on_board"), S("yes")], [S("dnp"), S("yes") if p.dnp else S("no")],
                   [S("uuid"), uid(P, ref, unit)]] + props + pin_entries
             e.append([S("instances"), [S("project"), P, [S("path"), path, [S("reference"), ref], [S("unit"), unit]]]])
             items.append(e)

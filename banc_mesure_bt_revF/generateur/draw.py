@@ -31,7 +31,7 @@ for sh in sheets:
 global_nets = {n for n, s in netsheets.items() if len(s) > 1}
 
 root_uuid = uid(PROJECT, "root")
-DATE, COMPANY = "2026-12-07", "Devantay Corp."
+DATE, COMPANY = os.environ.get("SCH_DATE", "2026-12-07"), "Devantay Corp."
 pwr = [0]
 only = os.environ.get("ONLY")
 for sh in sheets:
